@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "HandleIndex": {
+      "title": "HandleIndex",
+      "description": "Maps a unique ElitesApp @handle to an anonymous cryptographic identity without PII.",
+      "type": "object",
+      "properties": {
+        "handle": { "type": "string" },
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "publicKeyBase64": { "type": "string" },
+        "keyFingerprint": { "type": "string" },
+        "avatarIndex": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["handle", "userId", "displayName", "publicKeyBase64", "keyFingerprint", "avatarIndex", "createdAt", "updatedAt"]
+    },
+    "DirectoryProfile": {
+      "title": "DirectoryProfile",
+      "description": "Public zero-PII cryptographic directory profile for handle discovery.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "handle": { "type": "string" },
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "avatarIndex": { "type": "integer" },
+        "publicKeyBase64": { "type": "string" },
+        "keyFingerprint": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "handle", "displayName", "bio", "avatarIndex", "publicKeyBase64", "keyFingerprint", "createdAt", "updatedAt"]
+    },
+    "UserVault": {
+      "title": "UserVault",
+      "description": "Owner-scoped zero-PII vault profile and default auto-delete policy.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "handle": { "type": "string" },
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "avatarIndex": { "type": "integer" },
+        "publicKeyBase64": { "type": "string" },
+        "keyFingerprint": { "type": "string" },
+        "defaultAutoDeleteSeconds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "handle", "displayName", "bio", "avatarIndex", "publicKeyBase64", "keyFingerprint", "defaultAutoDeleteSeconds", "createdAt", "updatedAt"]
+    },
+    "SavedContact": {
+      "title": "SavedContact",
+      "description": "User-owned encrypted contact card resolved via @handle.",
+      "type": "object",
+      "properties": {
+        "contactUid": { "type": "string" },
+        "handle": { "type": "string" },
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "avatarIndex": { "type": "integer" },
+        "publicKeyBase64": { "type": "string" },
+        "keyFingerprint": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["contactUid", "handle", "displayName", "bio", "avatarIndex", "publicKeyBase64", "keyFingerprint", "createdAt", "updatedAt"]
+    },
+    "LedgerBlock": {
+      "title": "LedgerBlock",
+      "description": "Immutable SHA-256 hash-chained private blockchain audit entry.",
+      "type": "object",
+      "properties": {
+        "blockIndex": { "type": "integer" },
+        "previousHash": { "type": "string" },
+        "txHash": { "type": "string" },
+        "merkleRoot": { "type": "string" },
+        "payloadSha256": { "type": "string" },
+        "senderFingerprint": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "transportChannel": { "type": "string", "enum": ["CLOUD_E2EE", "BLE_MESH_CHAIN", "SATELLITE_BURST"] },
+        "hopPath": { "type": "array" },
+        "allowRecipientSave": { "type": "boolean" },
+        "autoDeleteSeconds": { "type": "integer" },
+        "timestampMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["blockIndex", "previousHash", "txHash", "merkleRoot", "payloadSha256", "senderFingerprint", "conversationId", "transportChannel", "hopPath", "allowRecipientSave", "autoDeleteSeconds", "timestampMs", "createdAt"]
+    },
+    "WebSession": {
+      "title": "WebSession",
+      "description": "Paired Web Companion E2EE session record.",
+      "type": "object",
+      "properties": {
+        "deviceLabel": { "type": "string" },
+        "pairingCode": { "type": "string" },
+        "sessionKeyDigest": { "type": "string" },
+        "sessionActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceLabel", "pairingCode", "sessionKeyDigest", "sessionActive", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Encrypted 1:1 or ephemeral group conversation room.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "groupChat": { "type": "boolean" },
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "memberPublicKeys": { "type": "array" },
+        "memberHandles": { "type": "array" },
+        "autoDeleteSeconds": { "type": "integer" },
+        "lastMessagePreview": { "type": "string" },
+        "lastTransportChannel": { "type": "string", "enum": ["CLOUD_E2EE", "BLE_MESH_CHAIN", "SATELLITE_BURST"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "groupChat", "ownerId", "memberUids", "memberPublicKeys", "memberHandles", "autoDeleteSeconds", "lastMessagePreview", "lastTransportChannel", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "End-to-end encrypted, self-destructing message with media permission lock and ledger proof.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderHandle": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "ciphertext": { "type": "string" },
+        "iv": { "type": "string" },
+        "messageType": { "type": "string", "enum": ["TEXT", "IMAGE", "VIDEO", "FILE"] },
+        "mediaMimeType": { "type": "string" },
+        "mediaFileName": { "type": "string" },
+        "mediaCiphertext": { "type": "string" },
+        "mediaIv": { "type": "string" },
+        "allowRecipientSave": { "type": "boolean" },
+        "autoDeleteSeconds": { "type": "integer" },
+        "expiresAtEpochMs": { "type": "integer" },
+        "transportChannel": { "type": "string", "enum": ["CLOUD_E2EE", "BLE_MESH_CHAIN", "SATELLITE_BURST"] },
+        "ledgerHash": { "type": "string" },
+        "previousLedgerHash": { "type": "string" },
+        "blockIndex": { "type": "integer" },
+        "hopPath": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "senderId", "senderHandle", "memberUids", "ciphertext", "iv", "messageType", "allowRecipientSave", "autoDeleteSeconds", "expiresAtEpochMs", "transportChannel", "ledgerHash", "previousLedgerHash", "blockIndex", "hopPath", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/handles/{handle}": {
+      "schema": { "$ref": "#/entities/HandleIndex" },
+      "description": "Unique handle resolution without PII."
+    },
+    "/directory/{userId}": {
+      "schema": { "$ref": "#/entities/DirectoryProfile" },
+      "description": "Public zero-PII cryptographic key and profile lookup by userId."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserVault" },
+      "description": "Owner-only vault profile and auto-delete defaults."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/SavedContact" },
+      "description": "Owner-only saved encrypted contacts."
+    },
+    "/users/{userId}/ledger_blocks/{blockId}": {
+      "schema": { "$ref": "#/entities/LedgerBlock" },
+      "description": "Owner-only immutable private blockchain audit ledger."
+    },
+    "/users/{userId}/web_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/WebSession" },
+      "description": "Owner-only paired Web Companion E2EE sessions."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Participant-scoped 1:1 and confidential ephemeral group chats."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Participant-scoped E2EE self-destructing messages and permission-gated media."
+    }
+  }
+}

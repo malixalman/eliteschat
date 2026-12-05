@@ -1,0 +1,308 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHandle(handle) {
+      return handle is string && handle.size() >= 3 && handle.size() <= 24 && handle.matches('^[a-z0-9_]+$');
+    }
+
+    function isValidTransport(channel) {
+      return channel in ['CLOUD_E2EE', 'BLE_MESH_CHAIN', 'SATELLITE_BURST'];
+    }
+
+    function isValidMessageType(msgType) {
+      return msgType in ['TEXT', 'IMAGE', 'VIDEO', 'FILE'];
+    }
+
+    function isValidHandleIndex(data) {
+      return isValidHandle(data.handle) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.publicKeyBase64 is string && data.publicKeyBase64.size() >= 16 && data.publicKeyBase64.size() <= 512 &&
+             data.keyFingerprint is string && data.keyFingerprint.size() >= 8 && data.keyFingerprint.size() <= 128 &&
+             data.avatarIndex is int && data.avatarIndex >= 0 && data.avatarIndex <= 11 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDirectoryProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidHandle(data.handle) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.bio is string && data.bio.size() <= 180 &&
+             data.avatarIndex is int && data.avatarIndex >= 0 && data.avatarIndex <= 11 &&
+             data.publicKeyBase64 is string && data.publicKeyBase64.size() >= 16 && data.publicKeyBase64.size() <= 512 &&
+             data.keyFingerprint is string && data.keyFingerprint.size() >= 8 && data.keyFingerprint.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserVault(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidHandle(data.handle) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.bio is string && data.bio.size() <= 180 &&
+             data.avatarIndex is int && data.avatarIndex >= 0 && data.avatarIndex <= 11 &&
+             data.publicKeyBase64 is string && data.publicKeyBase64.size() >= 16 && data.publicKeyBase64.size() <= 512 &&
+             data.keyFingerprint is string && data.keyFingerprint.size() >= 8 && data.keyFingerprint.size() <= 128 &&
+             data.defaultAutoDeleteSeconds is int && data.defaultAutoDeleteSeconds >= 5 && data.defaultAutoDeleteSeconds <= 604800 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedContact(data) {
+      return data.contactUid is string && data.contactUid.size() >= 1 && data.contactUid.size() <= 128 &&
+             isValidHandle(data.handle) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.bio is string && data.bio.size() <= 180 &&
+             data.avatarIndex is int && data.avatarIndex >= 0 && data.avatarIndex <= 11 &&
+             data.publicKeyBase64 is string && data.publicKeyBase64.size() >= 16 && data.publicKeyBase64.size() <= 512 &&
+             data.keyFingerprint is string && data.keyFingerprint.size() >= 8 && data.keyFingerprint.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLedgerBlock(data) {
+      return data.blockIndex is int && data.blockIndex >= 0 &&
+             data.previousHash is string && data.previousHash.size() == 64 &&
+             data.txHash is string && data.txHash.size() == 64 &&
+             data.merkleRoot is string && data.merkleRoot.size() == 64 &&
+             data.payloadSha256 is string && data.payloadSha256.size() == 64 &&
+             data.senderFingerprint is string && data.senderFingerprint.size() >= 8 && data.senderFingerprint.size() <= 128 &&
+             data.conversationId is string && data.conversationId.size() >= 1 && data.conversationId.size() <= 128 &&
+             isValidTransport(data.transportChannel) &&
+             data.hopPath is list && data.hopPath.size() <= 16 && (data.hopPath.size() == 0 || data.hopPath[0] is string) &&
+             data.allowRecipientSave is bool &&
+             data.autoDeleteSeconds is int && data.autoDeleteSeconds >= 5 && data.autoDeleteSeconds <= 604800 &&
+             data.timestampMs is int && data.timestampMs > 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidWebSession(data) {
+      return data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 60 &&
+             data.pairingCode is string && data.pairingCode.size() >= 6 && data.pairingCode.size() <= 32 &&
+             data.sessionKeyDigest is string && data.sessionKeyDigest.size() >= 16 && data.sessionKeyDigest.size() <= 128 &&
+             data.sessionActive is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidConversation(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.groupChat is bool &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 50 && data.memberUids[0] is string &&
+             data.memberPublicKeys is list && data.memberPublicKeys.size() >= 1 && data.memberPublicKeys.size() <= 50 && data.memberPublicKeys[0] is string &&
+             data.memberHandles is list && data.memberHandles.size() >= 1 && data.memberHandles.size() <= 50 && data.memberHandles[0] is string &&
+             data.autoDeleteSeconds is int && data.autoDeleteSeconds >= 5 && data.autoDeleteSeconds <= 604800 &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 120 &&
+             isValidTransport(data.lastTransportChannel) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMessage(data) {
+      return data.conversationId is string && data.conversationId.size() >= 1 && data.conversationId.size() <= 128 &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             isValidHandle(data.senderHandle) &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 50 && data.memberUids[0] is string &&
+             data.ciphertext is string && data.ciphertext.size() >= 1 && data.ciphertext.size() <= 65000 &&
+             data.iv is string && data.iv.size() >= 8 && data.iv.size() <= 64 &&
+             isValidMessageType(data.messageType) &&
+             (!('mediaMimeType' in data) || (data.mediaMimeType is string && data.mediaMimeType.size() <= 128)) &&
+             (!('mediaFileName' in data) || (data.mediaFileName is string && data.mediaFileName.size() <= 160)) &&
+             (!('mediaCiphertext' in data) || (data.mediaCiphertext is string && data.mediaCiphertext.size() <= 700000)) &&
+             (!('mediaIv' in data) || (data.mediaIv is string && data.mediaIv.size() <= 64)) &&
+             data.allowRecipientSave is bool &&
+             data.autoDeleteSeconds is int && data.autoDeleteSeconds >= 5 && data.autoDeleteSeconds <= 604800 &&
+             data.expiresAtEpochMs is int && data.expiresAtEpochMs > 0 &&
+             isValidTransport(data.transportChannel) &&
+             data.ledgerHash is string && data.ledgerHash.size() == 64 &&
+             data.previousLedgerHash is string && data.previousLedgerHash.size() == 64 &&
+             data.blockIndex is int && data.blockIndex >= 0 &&
+             data.hopPath is list && data.hopPath.size() <= 16 && (data.hopPath.size() == 0 || data.hopPath[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 1. Unique Handle Registry (exact get lookup only, no scraping)
+    match /handles/{handle} {
+      allow get: if isSignedIn() && isValidHandle(handle);
+      allow list: if false;
+      allow create: if isSignedIn() &&
+                       isValidHandle(handle) &&
+                       incoming().handle == handle &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['handle', 'userId', 'displayName', 'publicKeyBase64', 'keyFingerprint', 'avatarIndex', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['handle', 'userId', 'displayName', 'publicKeyBase64', 'keyFingerprint', 'avatarIndex', 'createdAt', 'updatedAt']) &&
+                       isValidHandleIndex(incoming());
+      allow update: if isSignedIn() &&
+                       isValidHandle(handle) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().handle == existing().handle &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidHandleIndex(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'publicKeyBase64', 'keyFingerprint', 'avatarIndex', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidHandle(handle) && existing().userId == request.auth.uid;
+    }
+
+    // 2. Public Zero-PII Cryptographic Directory (exact get lookup only, no scraping)
+    match /directory/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if false;
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'handle', 'displayName', 'bio', 'avatarIndex', 'publicKeyBase64', 'keyFingerprint', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'handle', 'displayName', 'bio', 'avatarIndex', 'publicKeyBase64', 'keyFingerprint', 'createdAt', 'updatedAt']) &&
+                       isValidDirectoryProfile(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidDirectoryProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['handle', 'displayName', 'bio', 'avatarIndex', 'publicKeyBase64', 'keyFingerprint', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 3. Owner-Scoped User Vault & Subcollections
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'handle', 'displayName', 'bio', 'avatarIndex', 'publicKeyBase64', 'keyFingerprint', 'defaultAutoDeleteSeconds', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'handle', 'displayName', 'bio', 'avatarIndex', 'publicKeyBase64', 'keyFingerprint', 'defaultAutoDeleteSeconds', 'createdAt', 'updatedAt']) &&
+                       isValidUserVault(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserVault(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['handle', 'displayName', 'bio', 'avatarIndex', 'publicKeyBase64', 'keyFingerprint', 'defaultAutoDeleteSeconds', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /contacts/{contactId} {
+        allow get, list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(contactId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['contactUid', 'handle', 'displayName', 'bio', 'avatarIndex', 'publicKeyBase64', 'keyFingerprint', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['contactUid', 'handle', 'displayName', 'bio', 'avatarIndex', 'publicKeyBase64', 'keyFingerprint', 'createdAt', 'updatedAt']) &&
+                         isValidSavedContact(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(contactId) &&
+                         request.auth.uid == userId &&
+                         incoming().contactUid == existing().contactUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidSavedContact(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['handle', 'displayName', 'bio', 'avatarIndex', 'publicKeyBase64', 'keyFingerprint', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(contactId) && request.auth.uid == userId;
+      }
+
+      match /ledger_blocks/{blockId} {
+        allow get, list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(blockId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['blockIndex', 'previousHash', 'txHash', 'merkleRoot', 'payloadSha256', 'senderFingerprint', 'conversationId', 'transportChannel', 'hopPath', 'allowRecipientSave', 'autoDeleteSeconds', 'timestampMs', 'createdAt']) &&
+                         incoming().keys().hasOnly(['blockIndex', 'previousHash', 'txHash', 'merkleRoot', 'payloadSha256', 'senderFingerprint', 'conversationId', 'transportChannel', 'hopPath', 'allowRecipientSave', 'autoDeleteSeconds', 'timestampMs', 'createdAt']) &&
+                         isValidLedgerBlock(incoming());
+        // Ledger blocks are immutable once written
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(blockId) && request.auth.uid == userId;
+      }
+
+      match /web_sessions/{sessionId} {
+        allow get, list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(sessionId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['deviceLabel', 'pairingCode', 'sessionKeyDigest', 'sessionActive', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['deviceLabel', 'pairingCode', 'sessionKeyDigest', 'sessionActive', 'createdAt', 'updatedAt']) &&
+                         isValidWebSession(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(sessionId) &&
+                         request.auth.uid == userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidWebSession(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['deviceLabel', 'sessionActive', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(sessionId) && request.auth.uid == userId;
+      }
+    }
+
+    // 4. Encrypted 1:1 & Ephemeral Group Conversations
+    match /conversations/{conversationId} {
+      allow get: if isSignedIn() && isValidId(conversationId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+      allow create: if isSignedIn() &&
+                       isValidId(conversationId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll(['title', 'groupChat', 'ownerId', 'memberUids', 'memberPublicKeys', 'memberHandles', 'autoDeleteSeconds', 'lastMessagePreview', 'lastTransportChannel', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'groupChat', 'ownerId', 'memberUids', 'memberPublicKeys', 'memberHandles', 'autoDeleteSeconds', 'lastMessagePreview', 'lastTransportChannel', 'createdAt', 'updatedAt']) &&
+                       isValidConversation(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(conversationId) &&
+                       request.auth.uid in existing().memberUids &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().groupChat == existing().groupChat &&
+                       incoming().createdAt == existing().createdAt &&
+                       request.auth.uid in incoming().memberUids &&
+                       isValidConversation(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'autoDeleteSeconds', 'lastMessagePreview', 'lastTransportChannel', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(conversationId) && existing().ownerId == request.auth.uid;
+
+      // 5. Self-Destructing E2EE Messages (denormalized memberUids for fast flat evaluation)
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(conversationId) && isValidId(messageId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && isValidId(conversationId) && request.auth.uid in resource.data.memberUids;
+        allow create: if isSignedIn() &&
+                         isValidId(conversationId) &&
+                         isValidId(messageId) &&
+                         incoming().conversationId == conversationId &&
+                         incoming().senderId == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().keys().hasAll(['conversationId', 'senderId', 'senderHandle', 'memberUids', 'ciphertext', 'iv', 'messageType', 'allowRecipientSave', 'autoDeleteSeconds', 'expiresAtEpochMs', 'transportChannel', 'ledgerHash', 'previousLedgerHash', 'blockIndex', 'hopPath', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['conversationId', 'senderId', 'senderHandle', 'memberUids', 'ciphertext', 'iv', 'messageType', 'mediaMimeType', 'mediaFileName', 'mediaCiphertext', 'mediaIv', 'allowRecipientSave', 'autoDeleteSeconds', 'expiresAtEpochMs', 'transportChannel', 'ledgerHash', 'previousLedgerHash', 'blockIndex', 'hopPath', 'createdAt', 'updatedAt']) &&
+                         isValidMessage(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(conversationId) &&
+                         isValidId(messageId) &&
+                         existing().senderId == request.auth.uid &&
+                         incoming().senderId == existing().senderId &&
+                         incoming().conversationId == existing().conversationId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidMessage(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['allowRecipientSave', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(conversationId) && isValidId(messageId) && request.auth.uid in existing().memberUids;
+      }
+    }
+  }
+}

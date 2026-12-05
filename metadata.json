@@ -1,0 +1,6 @@
+{
+  "name": "ElitesChat",
+  "description": "End-to-end encrypted messaging for Android, Web, and Windows with self-destructing messages, private SHA-256 ledger verification, Bluetooth mesh & satellite fallback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

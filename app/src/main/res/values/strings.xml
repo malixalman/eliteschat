@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">ElitesChat</string>
+    <string name="tagline_zero_pii">Zero Phone. Zero Email. Android · Web · Windows.</string>
+    <string name="auth_title">ElitesChat Vault</string>
+    <string name="auth_subtitle">Connect your Google account solely to obtain an encrypted Firestore relay token. ElitesChat never collects, stores, or shares your phone number or email address.</string>
+    <string name="sign_in_google">Connect Encrypted Relay</string>
+    <string name="biometric_lock_title">ElitesChat Vault Locked</string>
+    <string name="biometric_lock_subtitle">Verify biometrics or device credential to decrypt local keys and conversations.</string>
+    <string name="biometric_unlock_button">Unlock Vault</string>
+    <string name="nav_chats">Chats</string>
+    <string name="nav_mesh">Mesh &amp; Net</string>
+    <string name="nav_ledger">Ledger</string>
+    <string name="nav_vault">Vault &amp; ID</string>
+    <string name="empty_chats_title">No Encrypted Threads Yet</string>
+    <string name="empty_chats_subtitle">Start an ephemeral 1:1 chat by @handle, launch a confidential group, or open your Self Vault.</string>
+    <string name="screenshot_shield_active">FLAG_SECURE Active · Screenshots &amp; Screen Recording Blocked</string>
+    <string name="media_permission_locked">Sender permission required to save or forward</string>
+    <string name="media_permission_granted">Sender permitted saving &amp; sharing</string>
+</resources>

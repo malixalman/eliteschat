@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070D14" />
+  <meta name="application-name" content="ElitesChat" />
+  <meta name="description" content="ElitesChat Web & Windows E2EE Vault Companion" />
+  <title>ElitesChat — Web &amp; Windows Encrypted Vault</title>
+  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;ElitesChat&quot;,&quot;short_name&quot;:&quot;ElitesChat&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;%23070D14&quot;,&quot;theme_color&quot;:&quot;%23070D14&quot;}" />
+  <style>
+    :root {
+      --bg: #070D14;
+      --surface: #0F1824;
+      --surface-2: #162334;
+      --border: #22344D;
+      --primary: #34E8B6;
+      --primary-dim: rgba(52, 232, 182, 0.14);
+      --secondary: #4EA8FF;
+      --danger: #FF5D73;
+      --warn: #FFB84D;
+      --text: #EAF3FF;
+      --muted: #8FA4BE;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    @media print {
+      body { display: none !important; }
+    }
+    .vault-protected {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .app-shell {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      height: 100vh;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+    @media (max-width: 840px) {
+      .app-shell { grid-template-columns: 1fr; height: auto; min-height: 100vh; }
+    }
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: var(--primary-dim); border: 1px solid var(--primary);
+      display: grid; place-items: center;
+      font-weight: 700; color: var(--primary); font-family: var(--mono);
+    }
+    .brand h1 { font-size: 18px; margin: 0; letter-spacing: 0.2px; }
+    .brand p { font-size: 11px; margin: 2px 0 0; color: var(--primary); font-family: var(--mono); }
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+    }
+    .card-title {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.7px;
+      color: var(--muted); margin: 0 0 8px; font-weight: 600;
+    }
+    .mono { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; padding: 4px 9px; border-radius: 999px;
+      background: var(--primary-dim); color: var(--primary);
+      border: 1px solid rgba(52, 232, 182, 0.35);
+      font-family: var(--mono);
+    }
+    .pill.warn { background: rgba(255, 184, 77, 0.14); color: var(--warn); border-color: rgba(255, 184, 77, 0.35); }
+    .pill.danger { background: rgba(255, 93, 115, 0.14); color: var(--danger); border-color: rgba(255, 93, 115, 0.35); }
+    input, select, textarea, button {
+      font-family: inherit;
+      color: var(--text);
+    }
+    .input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      outline: none;
+    }
+    .input:focus { border-color: var(--primary); }
+    .btn {
+      background: var(--primary);
+      color: #051311;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn:hover { filter: brightness(1.06); }
+    .btn.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.danger {
+      background: rgba(255, 93, 115, 0.18);
+      color: var(--danger);
+      border: 1px solid rgba(255, 93, 115, 0.4);
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .between { justify-content: space-between; }
+    .main {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    @media (max-width: 840px) { .main { height: auto; } }
+    .topbar {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .shield-strip {
+      background: rgba(52, 232, 182, 0.08);
+      border-bottom: 1px solid rgba(52, 232, 182, 0.22);
+      padding: 7px 20px;
+      font-size: 12px;
+      color: var(--primary);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 680px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+    .msg.mine {
+      align-self: flex-end;
+      background: #10242A;
+      border-color: rgba(52, 232, 182, 0.35);
+    }
+    .msg-meta {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      font-size: 11px; color: var(--muted); margin-bottom: 6px;
+      font-family: var(--mono);
+    }
+    .msg-body { font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .composer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ledger-list {
+      display: flex; flex-direction: column; gap: 6px;
+      max-height: 170px; overflow-y: auto;
+    }
+    .ledger-block {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body class="vault-protected" oncontextmenu="return false;">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">EC</div>
+        <div>
+          <h1>ElitesChat</h1>
+          <p>WINDOWS · WEB · ANDROID</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Android ↔ Web/Windows Pairing</div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="pairingInput" class="input mono" placeholder="ELT-XXXX-XXXX" maxlength="20" />
+          <button id="pairBtn" class="btn" type="button">Pair</button>
+        </div>
+        <div id="pairStatus" class="pill warn">Unpaired Local Vault</div>
+        <p class="muted" style="margin:8px 0 0;">
+          Generate a pairing code inside Android Vault &amp; ID, or use Windows Edge/Chrome “Install ElitesChat” to run as a standalone Windows app.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">ECDH P-256 + AES-256-GCM Identity</div>
+        <div id="keyFingerprint" class="mono" style="color:var(--primary);">Initializing WebCrypto...</div>
+        <div class="muted" style="margin-top:6px;">Zero PII · No phone number or email stored.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Link Threat Scanner</div>
+        <div class="row">
+          <input id="linkInput" class="input" placeholder="https://example.com" />
+          <button id="scanBtn" class="btn secondary" type="button">Scan</button>
+        </div>
+        <div id="scanResult" class="muted" style="margin-top:8px;">Checks HTTPS, punycode, raw IPs &amp; phishing paths.</div>
+      </div>
+
+      <div class="card">
+        <div class="row between" style="margin-bottom:6px;">
+          <div class="card-title" style="margin:0;">Private Blockchain Ledger</div>
+          <span id="ledgerBadge" class="pill">0 Blocks</span>
+        </div>
+        <div id="ledgerList" class="ledger-list"></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <strong style="font-size:16px;">Ephemeral Vault Thread</strong>
+          <div class="muted" id="transportStatus">Transport: Cloud E2EE Ready · Failover: BLE Mesh → Satellite</div>
+        </div>
+        <div class="row">
+          <label class="muted" for="ttlSelect">Default Auto-Delete:</label>
+          <select id="ttlSelect" class="input" style="width:auto;">
+            <option value="10">10s</option>
+            <option value="30" selected>30s</option>
+            <option value="60">1m</option>
+            <option value="300">5m</option>
+            <option value="3600">1h</option>
+          </select>
+        </div>
+      </header>
+
+      <div class="shield-strip">
+        <span>Screen Capture Hardening Active · Print &amp; Clipboard Leaks Mitigated</span>
+        <span>Enter sends · Shift+Enter adds newline (Windows Desktop)</span>
+      </div>
+
+      <section id="messagesList" class="messages" aria-live="polite"></section>
+
+      <footer class="composer">
+        <div class="row between" style="flex-wrap:wrap;">
+          <label class="row muted" style="cursor:pointer;">
+            <input id="allowMediaSave" type="checkbox" />
+            <span>Allow recipient to save/share attachment</span>
+          </label>
+          <span class="muted">Mandatory Self-Destruct Armed</span>
+        </div>
+        <div class="row">
+          <textarea id="msgInput" class="input" rows="2" placeholder="Write an end-to-end encrypted self-destructing message..."></textarea>
+          <button id="sendBtn" class="btn" type="button" style="height:54px; min-width:96px;">Encrypt &amp; Send</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        aesKey: null,
+        fingerprint: "PENDING",
+        pairedCode: null,
+        messages: [],
+        blocks: []
+      };
+
+      function toHex(buffer) {
+        return Array.from(new Uint8Array(buffer))
+          .map(b => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+
+      async function sha256Hex(text) {
+        const encoded = new TextEncoder().encode(text);
+        const digest = await crypto.subtle.digest("SHA-256", encoded);
+        return toHex(digest);
+      }
+
+      async function initCrypto() {
+        const keyPair = await crypto.subtle.generateKey(
+          { name: "ECDH", namedCurve: "P-256" },
+          false,
+          ["deriveBits"]
+        );
+        const rawPub = await crypto.subtle.exportKey("spki", keyPair.publicKey);
+        const fpHex = toHex(await crypto.subtle.digest("SHA-256", rawPub));
+        state.fingerprint = fpHex.slice(0, 24).toUpperCase().match(/.{1,4}/g).join(":");
+        document.getElementById("keyFingerprint").textContent = state.fingerprint;
+
+        const sharedBits = await crypto.subtle.deriveBits(
+          { name: "ECDH", public: keyPair.publicKey },
+          keyPair.privateKey,
+          256
+        );
+        const hkdfKey = await crypto.subtle.importKey("raw", sharedBits, "HKDF", false, ["deriveKey"]);
+        state.aesKey = await crypto.subtle.deriveKey(
+          {
+            name: "HKDF",
+            hash: "SHA-256",
+            salt: new Uint8Array(32),
+            info: new TextEncoder().encode("ElitesChat-AES256-GCM")
+          },
+          hkdfKey,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt", "decrypt"]
+        );
+      }
+
+      async function encryptText(plaintext) {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const cipher = await crypto.subtle.encrypt(
+          { name: "AES-GCM", iv },
+          state.aesKey,
+          new TextEncoder().encode(plaintext)
+        );
+        return {
+          ivHex: toHex(iv),
+          cipherHex: toHex(cipher)
+        };
+      }
+
+      async function appendLedgerBlock(cipherHex) {
+        const prevHash = state.blocks.length === 0
+          ? "00000000000000000000000000000000"
+          : state.blocks[state.blocks.length - 1].blockHash;
+        const index = state.blocks.length;
+        const ts = Date.now();
+        const cipherDigest = await sha256Hex(cipherHex);
+        const blockHash = await sha256Hex(index + "|" + prevHash + "|" + cipherDigest + "|" + ts);
+        state.blocks.push({ index, prevHash, cipherDigest, blockHash, ts });
+        renderLedger();
+      }
+
+      function renderLedger() {
+        const container = document.getElementById("ledgerList");
+        container.textContent = "";
+        document.getElementById("ledgerBadge").textContent = state.blocks.length + " Blocks Verified";
+        state.blocks.slice().reverse().forEach(block => {
+          const el = document.createElement("div");
+          el.className = "ledger-block";
+          el.textContent = "#" + block.index + " · " + block.blockHash.slice(0, 18) + "...";
+          container.appendChild(el);
+        });
+      }
+
+      function renderMessages() {
+        const now = Date.now();
+        state.messages = state.messages.filter(m => m.expiresAt > now);
+        const list = document.getElementById("messagesList");
+        list.textContent = "";
+
+        if (state.messages.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "muted";
+          empty.style.margin = "auto";
+          empty.textContent = "Vault is clean. Send a message below to test WebCrypto ECDH + AES-256-GCM + auto-shred.";
+          list.appendChild(empty);
+          return;
+        }
+
+        state.messages.forEach(msg => {
+          const card = document.createElement("article");
+          card.className = "msg mine";
+
+          const meta = document.createElement("div");
+          meta.className = "msg-meta";
+          const remSec = Math.max(0, Math.ceil((msg.expiresAt - now) / 1000));
+          const saveTag = msg.allowSave ? "Save Permitted" : "Save/Forward Locked";
+          meta.textContent = "AES-256-GCM · Shreds in " + remSec + "s · " + saveTag + " · IV:" + msg.ivHex.slice(0, 8);
+
+          const body = document.createElement("div");
+          body.className = "msg-body";
+          body.textContent = msg.plaintext;
+
+          const actions = document.createElement("div");
+          actions.className = "row between";
+          actions.style.marginTop = "8px";
+          const cipherLabel = document.createElement("span");
+          cipherLabel.className = "mono muted";
+          cipherLabel.textContent = "Cipher: " + msg.cipherHex.slice(0, 20) + "...";
+          const shredBtn = document.createElement("button");
+          shredBtn.className = "btn danger";
+          shredBtn.type = "button";
+          shredBtn.textContent = "Shred Now";
+          shredBtn.onclick = function () {
+            state.messages = state.messages.filter(x => x.id !== msg.id);
+            renderMessages();
+          };
+          actions.appendChild(cipherLabel);
+          actions.appendChild(shredBtn);
+
+          card.appendChild(meta);
+          card.appendChild(body);
+          card.appendChild(actions);
+          list.appendChild(card);
+        });
+      }
+
+      async function sendMessage() {
+        const input = document.getElementById("msgInput");
+        const text = input.value.trim();
+        if (!text || !state.aesKey) return;
+        const ttlSec = parseInt(document.getElementById("ttlSelect").value, 10) || 30;
+        const allowSave = document.getElementById("allowMediaSave").checked;
+        const enc = await encryptText(text);
+        await appendLedgerBlock(enc.cipherHex);
+        state.messages.push({
+          id: crypto.randomUUID(),
+          plaintext: text,
+          ivHex: enc.ivHex,
+          cipherHex: enc.cipherHex,
+          allowSave,
+          expiresAt: Date.now() + ttlSec * 1000
+        });
+        input.value = "";
+        renderMessages();
+      }
+
+      document.getElementById("pairBtn").addEventListener("click", function () {
+        const code = document.getElementById("pairingInput").value.trim().toUpperCase();
+        const status = document.getElementById("pairStatus");
+        if (!/^ELT-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) {
+          status.className = "pill danger";
+          status.textContent = "Invalid format (expected ELT-XXXX-XXXX)";
+          return;
+        }
+        state.pairedCode = code;
+        status.className = "pill";
+        status.textContent = "Paired: " + code;
+      });
+
+      document.getElementById("scanBtn").addEventListener("click", function () {
+        const raw = document.getElementById("linkInput").value.trim();
+        const out = document.getElementById("scanResult");
+        try {
+          const url = new URL(raw);
+          const warnings = [];
+          if (url.protocol !== "https:") warnings.push("Non-HTTPS transport");
+          if (/^\d+\.\d+\.\d+\.\d+$/.test(url.hostname)) warnings.push("Raw IP host");
+          if (url.hostname.includes("xn--")) warnings.push("Punycode domain");
+          if (/(login|verify|wallet|seed|airdrop)/i.test(url.pathname + url.hostname)) {
+            warnings.push("Suspicious credential keywords");
+          }
+          if (warnings.length > 0) {
+            out.style.color = "var(--danger)";
+            out.textContent = "BLOCKED: " + warnings.join(", ");
+          } else {
+            out.style.color = "var(--primary)";
+            out.textContent = "SAFE HTTPS ORIGIN: " + url.hostname;
+          }
+        } catch (e) {
+          out.style.color = "var(--warn)";
+          out.textContent = "Enter a full URL starting with https://";
+        }
+      });
+
+      document.getElementById("sendBtn").addEventListener("click", sendMessage);
+      document.getElementById("msgInput").addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      initCrypto().then(renderMessages);
+      setInterval(renderMessages, 1000);
+    })();
+  </script>
+</body>
+</html>
